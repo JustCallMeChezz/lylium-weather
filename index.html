@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Lylium Weather</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Short+Stack&display=swap" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+      <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.0/css/all.min.css" rel="stylesheet"/>
+      <script src="lyweather.jsx"></script>
+      <script type="importmap">
+         {
+           "imports": {
+             "@material/web/": "https://esm.run/@material/web/"
+           }
+         }
+      </script>
+      <script type="module">
+         import '@material/web/all.js';
+         import {styles as typescaleStyles} from '@material/web/typography/md-typescale-styles.js';
+         document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
+      </script>
+   </head>
+   <body>
+      <main class="content" id="app">
+         <div class="search-wrapper">
+            <span class="material-icons">location_on</span>
+            <input id="city" oninput="searchLoc()" placeholder="Search city..." class="google-sans-flex-text">
+         </div>
+         <div id="suggest"></div>
+         <md-card id="weatherCard">
+            <div id="weatherBox">
+               <div id="tempIcon" style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:24px;"></div>
+               <div id="tempMain" class="google-sans-flex-temp"></div>
+               <div id="feels" class="short-stack-text"></div>
+               <div id="highlow" class="short-stack-text"></div>
+            </div>
+         </md-card>
+         <md-card id="hourlyCard">
+            <h3 class="short-stack-text">
+               <span class="material-icons">schedule</span> Hourly forecast
+            </h3>
+            <div id="hourly"></div>
+         </md-card>
+         <md-card id="dailyCard">
+            <h3 class="short-stack-text">
+               <span class="material-icons">calendar_today</span> Daily forecast
+            </h3>
+            <div id="daily"></div>
+         </md-card>
+         <md-card id="sunCard">
+            <div class="info-row">
+               <div class="info-box">
+                  <span class="material-icons">wb_sunny</span>
+                  Sunrise
+                  <div id="sunriseVal" class="short-stack-text"></div>
+               </div>
+               <div class="info-box">
+                  <span class="material-icons">dark_mode</span>
+                  Sunset
+                  <div id="sunsetVal" class="short-stack-text"></div>
+               </div>
+            </div>
+         </md-card>
+         <md-card id="uvWindCard">
+            <div class="vertical-info">
+               <div class="info-box">
+                  <span class="material-icons">wb_sunny</span>
+                  UV Index
+                  <div id="uvVal" class="short-stack-text"></div>
+               </div>
+               <div class="info-box">
+                  <span class="material-icons">air</span>
+                  Wind Speed
+                  <div id="windVal" class="short-stack-text"></div>
+               </div>
+            </div>
+         </md-card>
+         <md-card id="pressureHumidity">
+            <div class="pressure-wrap">
+               <div class="pressure-circle">
+                  <div class="pressure-ring" id="pressureRing"></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                     <div style="display:flex;align-items:center;gap:4px;">
+                        <span class="material-icons" style="font-size:18px;">speed</span>
+                        <span class="short-stack-text" style="font-size:14px;">Pressure</span>
+                     </div>
+                     <div id="pressureVal" class="short-stack-text" style="line-height:1.2;">0<br><span style="font-size:16px;">hPa</span></div>
+                  </div>
+               </div>
+               <div class="humidity-box">
+                  <div style="display:flex;align-items:center;gap:4px;">
+                     <span class="material-icons" style="font-size:18px;">water_drop</span>
+                     <span class="short-stack-text" style="font-size:14px;">Humidity</span>
+                  </div>
+                  <div id="humidityVal" style="font-size:3em; 
+                     font-family:'Google Sans Flex',sans-serif; 
+                     font-variation-settings:'wght' 600, 'wdth' 100, 'slnt' 0, 'ROND' 200; 
+                     position: relative; z-index: 1;">0%</div>
+                  <div class="humidity-fill" id="humidityFill"></div>
+               </div>
+            </div>
+         </md-card>
+         <md-card id="newsCard">
+            <h3 id="newsTitle" class="short-stack-text">News from...</h3>
+            <ul id="newsList" style="list-style:none;padding:0;margin:0;text-align:left;"></ul>
+         </md-card>
+      </main>
+      <button id="lylium-btn"><i class="fa-solid fa-comment-dots"></i></button>
+      <div id="lylium-modal">
+         <div class="lylium-content">
+            <iframe src="https://justcallmechezz.github.io/lylium"></iframe>
+         </div>
+      </div>
+      <footer class="bottomTitle">
+         <span class="material-icons">ac_unit</span> Lylium Weather
+      </footer>
+      <script>
+         function getIcon(c){
+           if(c===0)return"wb_sunny";
+           if([1,2,3].includes(c))return"cloud_queue";
+           if(c>=45&&c<=48)return"foggy";
+           if(c>=51&&c<=67)return"water_drop";
+           if(c>=71&&c<=77)return"ac_unit";
+           if(c>=80&&c<=82)return"grain";
+           if(c>=95)return"thunderstorm";
+           return"help_outline";
+         }
+         
+         function getDesc(c){
+           if(c===0)return"Sunny";
+           if([1,2,3].includes(c))return"Partly Cloudy";
+           if(c>=45&&c<=48)return"Foggy";
+           if(c>=51&&c<=67)return"Rainy";
+           if(c>=71&&c<=77)return"Snowy";
+           if(c>=80&&c<=82)return"Showers";
+           if(c>=95)return"Thunderstorm";
+           return"Unknown";
+         }
+         
+         async function loadWeather(name,lat,lon){
+           try{
+             const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,apparent_temperature,weathercode,windspeed_10m,pressure_msl,relativehumidity_2m&daily=temperature_2m_max,temperature_2m_min,weathercode,sunrise,sunset,uv_index_max&timezone=auto`;
+             const res=await fetch(url);
+             const data=await res.json();
+         
+             const w=data.current_weather;
+             const h=data.hourly;
+             const d=data.daily;
+         
+             document.getElementById("tempIcon").innerHTML=`<span class="material-icons">${getIcon(w.weathercode)}</span> ${getDesc(w.weathercode)}`;
+             document.getElementById("tempMain").innerText=`${w.temperature}°C`;
+             document.getElementById("feels").innerText=`feels like ${h.apparent_temperature[0]}°C`;
+             document.getElementById("highlow").innerText=`high: ${d.temperature_2m_max[0]}°C • low: ${d.temperature_2m_min[0]}°C`;
+         
+             document.getElementById("sunriseVal").innerText=new Date(d.sunrise[0]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+             document.getElementById("sunsetVal").innerText=new Date(d.sunset[0]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+             document.getElementById("uvVal").innerText=d.uv_index_max[0];
+             document.getElementById("windVal").innerText=w.windspeed+" m/s";
+         
+             let hr="";
+             for(let i=0;i<12;i++){
+               const hour=new Date(h.time[i]).getHours();
+               hr+=`<div><div>${hour}:00</div><span class="material-icons">${getIcon(h.weathercode[i])}</span><div>${h.temperature_2m[i]}°</div></div>`;
+             }
+             document.getElementById("hourly").innerHTML=hr;
+         
+             let dl="";
+             for(let i=0;i<5;i++){
+               const day=new Date(d.time[i]).toLocaleDateString(undefined,{weekday:"short"});
+               dl+=`<div><div>${day}</div><span class="material-icons">${getIcon(d.weathercode[i])}</span><div>${d.temperature_2m_max[i]}° / ${d.temperature_2m_min[i]}°</div></div>`;
+             }
+             document.getElementById("daily").innerHTML=dl;
+         
+             const pressure=h.pressure_msl[0];
+             const percent=Math.min(Math.max((pressure-980)/40,0),1);
+             document.getElementById("pressureVal").innerText=pressure+" hPa";
+             document.getElementById("pressureRing").style.setProperty("--p",(percent*360)+"deg");
+         
+             const hum=h.relativehumidity_2m[0];
+             document.getElementById("humidityVal").innerText=hum+"%";
+             document.getElementById("humidityFill").style.height=hum+"%";
+         
+             updateNewsCard(name);
+             document.body.classList.add("loaded");
+           }catch(e){console.error(e)}
+         }
+         
+         let timer;
+         async function searchLoc(){
+           clearTimeout(timer);
+           timer=setTimeout(async()=>{
+             const name=document.getElementById("city").value;
+             if(!name){document.getElementById("suggest").innerHTML="";return}
+             try{
+               const geo=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}`);
+               const data=await geo.json();
+               if(!data.results){document.getElementById("suggest").innerHTML="";return}
+               let html="";
+               data.results.slice(0,5).forEach(i=>{
+                 html+=`<div onclick="chooseLoc('${i.name}',${i.latitude},${i.longitude})" style="padding:6px;cursor:pointer">${i.name}, ${i.country}</div>`;
+               });
+               document.getElementById("suggest").innerHTML=html;
+             }catch(e){console.error(e)}
+           },300);
+         }
+         
+         function chooseLoc(name,lat,lon){
+           document.getElementById("city").value=name;
+           document.getElementById("suggest").innerHTML="";
+           document.body.classList.remove("loaded");
+           loadWeather(name,lat,lon);
+         }
+         
+         async function loadDefault(){
+           try{
+             const ipr=await fetch("https://ipapi.co/json/");
+             const ip=await ipr.json();
+             const lat=ip.latitude||1.3521;
+             const lon=ip.longitude||103.8198;
+             const name=ip.city?ip.city+", "+ip.country:"Singapore";
+             document.getElementById("city").value=name;
+             loadWeather(name,lat,lon);
+           }catch(e){
+             document.getElementById("city").value="Singapore";
+             loadWeather("Singapore",1.3521,103.8198);
+           }
+         }
+         
+         async function loadNews(city){
+           try{
+             document.getElementById("newsTitle").innerText=`News from ${city}`;
+             const res=await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent("https://news.google.com/rss/search?q=weather+"+encodeURIComponent(city)));
+             const data=await res.json();
+             const items=data.items.sort(()=>0.5-Math.random()).slice(0,5);
+             document.getElementById("newsList").innerHTML=items.map(i=>`<li style="margin-bottom:8px"><a href="${i.link}" target="_blank" style="color:var(--md-sys-color-on-surface);text-decoration:none">${i.title}</a></li>`).join("");
+           }catch(e){console.error(e)}
+         }
+         
+         function updateNewsCard(city){ loadNews(city) }
+         loadDefault();
+      </script>
+      <script>
+         const lyliumBtn = document.getElementById('lylium-btn');
+         const lyliumModal = document.getElementById('lylium-modal');
+         
+         lyliumBtn.addEventListener('click', () => {
+             lyliumModal.classList.toggle('show');
+         });
+         
+         lyliumModal.addEventListener('click', (e) => {
+             if(e.target === lyliumModal) {
+                 lyliumModal.classList.remove('show');
+             }
+         });
+      </script>
+   </body>
+</html>
+<!--- made with ♡ by lily --->
